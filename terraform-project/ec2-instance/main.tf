@@ -13,6 +13,7 @@ resource "aws_instance" "this" {
     volume_type = var.root-vol-type
     volume_size = var.root-vol-size
     encrypted   = true
+    tags        = {}
   }
 
   tags = {
@@ -21,6 +22,7 @@ resource "aws_instance" "this" {
 }
 
 resource "aws_lb_target_group" "this" {
+  name     = "my-tg"
   vpc_id   = var.vpc-id
   protocol = "HTTP"
   port     = 80
@@ -33,6 +35,8 @@ resource "aws_lb_target_group" "this" {
     healthy_threshold   = 3
     unhealthy_threshold = 2
   }
+
+  tags = {}
 }
 
 resource "aws_lb_target_group_attachment" "this" {
@@ -47,6 +51,8 @@ resource "aws_lb" "this" {
   internal           = false
   subnets            = var.alb-subnet-ids
   security_groups    = var.alb-sg-ids
+
+  tags = {}
 }
 
 resource "aws_lb_listener" "this" {
@@ -58,5 +64,7 @@ resource "aws_lb_listener" "this" {
     type             = "forward"
     target_group_arn = aws_lb_target_group.this.arn
   }
+
+  tags = {}
 }
 

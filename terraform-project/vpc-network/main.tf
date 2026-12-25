@@ -2,6 +2,7 @@
 resource "aws_vpc" "this" {
   region     = var.vpc-region
   cidr_block = var.vpc-cidr
+
   tags = {
     Name = var.vpc-name
   }
@@ -9,20 +10,31 @@ resource "aws_vpc" "this" {
 
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
-  tags   = {}
+  tags = {
+    Name = "my-igw"
+  }
 }
 
 resource "aws_subnet" "private" {
   vpc_id            = aws_vpc.this.id
   cidr_block        = var.pvt-subnet-cidr
   availability_zone = var.pvt-subnet-az
+
+  tags = {
+    Name = "private-subnet"
+  }
 }
 
 resource "aws_subnet" "public" {
-  count             = 2
-  vpc_id            = aws_vpc.this.id
-  cidr_block        = var.pub-subnet-cidr[count.index]
-  availability_zone = var.pub-subnet-az[count.index]
+  count                   = 2
+  vpc_id                  = aws_vpc.this.id
+  cidr_block              = var.pub-subnet-cidr[count.index]
+  availability_zone       = var.pub-subnet-az[count.index]
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "public-subnet-${count.index}"
+  }
 }
 
 resource "aws_route_table" "public" {
@@ -31,6 +43,10 @@ resource "aws_route_table" "public" {
   route {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.this.id
+  }
+
+  tags = {
+    Name = "public-rt"
   }
 }
 
@@ -42,6 +58,10 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
+
+  tags = {
+    Name = "private-rt"
+  }
 }
 
 resource "aws_route_table_association" "private" {
@@ -75,6 +95,10 @@ resource "aws_security_group" "alb-sg" {
     from_port   = 0
     to_port     = 0
   }
+
+  tags = {
+    Name = "alb-sg"
+  }
 }
 
 resource "aws_security_group" "web-sg" {
@@ -103,6 +127,10 @@ resource "aws_security_group" "web-sg" {
     from_port   = 0
     to_port     = 0
   }
+
+  tags = {
+    Name = "web-sg"
+  }
 }
 
 resource "aws_security_group" "db-sg" {
@@ -122,6 +150,10 @@ resource "aws_security_group" "db-sg" {
     protocol        = "tcp"
     to_port         = 3306
     from_port       = 3306
+  }
+
+  tags = {
+    Name = "db-sg"
   }
 }
 
