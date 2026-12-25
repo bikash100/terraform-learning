@@ -194,7 +194,6 @@ resource "aws_lb" "web-alb" {
     aws_subnet.public-subnet.id,
     aws_subnet.private-subnet.id
   ]
-
 }
 
 resource "aws_lb_listener" "web-listener" {
