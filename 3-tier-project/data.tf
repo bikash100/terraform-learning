@@ -1,4 +1,4 @@
 data "aws_route53_zone" "existing" {
-  zone_id = ""
-  name    = ""
+  name         = "bikashaws.in"
+  private_zone = false
 }

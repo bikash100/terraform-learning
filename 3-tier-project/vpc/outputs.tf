@@ -10,8 +10,8 @@ output "subnet_ids" {
 }
 
 locals {
-  layers   = ["web", "app", "db"]
-  db_index = index(local.layers, "db")
+  layers    = ["web", "app", "db"]
+  db_index  = index(local.layers, "db")
   web_index = index(local.layers, "web")
   app_index = index(local.layers, "app")
 }

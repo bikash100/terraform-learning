@@ -1,143 +1,71 @@
-resource "aws_security_group" "web-alb" {
+resource "aws_security_group" "this" {
+  for_each = var.security_group_ingress_rules
+
+  name   = "${each.key}-sg"
   vpc_id = var.vpc_id
 
-  ingress {
-    description = "allow http traffic from public internet"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "tcp"
-    from_port   = 80
-    to_port     = 80
-  }
-
   egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
+    description = "Allow all outbound traffic"
     protocol    = "-1"
     from_port   = 0
     to_port     = 0
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   tags = {
-    Name = "web-alb-sg"
+    Name = "${each.key}-sg"
   }
 }
 
-resource "aws_security_group" "app-alb" {
-  vpc_id = var.vpc_id
-
-  ingress {
-    description     = "allow traffic from web servers"
-    security_groups = [aws_security_group.web.id]
-    protocol        = "tcp"
-    from_port       = 80
-    to_port         = 80
-  }
-
-  egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
-
-  tags = {
-    Name = "app-alb-sg"
-  }
+locals {
+  ingress_rules = merge([
+    for sg_name, rules in var.security_group_ingress_rules : {
+      for idx, rule in rules :
+      "${sg_name}-${idx}" => {
+        target_sg   = sg_name
+        description = rule.description
+        protocol    = rule.protocol
+        from_port   = rule.from_port
+        to_port     = rule.to_port
+        cidr_blocks = rule.cidr_blocks
+        source_sgs  = rule.source_sgs
+      }
+    }
+  ]...)
 }
 
-resource "aws_security_group" "bastion" {
-  vpc_id = var.vpc_id
-
-  ingress {
-    description = "allow ssh connection"
-    cidr_blocks = ["${var.my_public_ip}/32"]
-    protocol    = "tcp"
-    to_port     = 22
-    from_port   = 22
-  }
-
-  egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
-
-  tags = {
-    Name = "bastion-sg"
-  }
+locals {
+  expanded_ingress_rules = merge([
+    for rule_key, rule in local.ingress_rules : {
+      for source in(
+        length(rule.source_sgs) > 0
+        ? rule.source_sgs
+        : rule.cidr_blocks
+      ) :
+      "${rule_key}-${source}" => {
+        target_sg   = rule.target_sg
+        description = rule.description
+        protocol    = rule.protocol
+        from_port   = rule.from_port
+        to_port     = rule.to_port
+        source_sg   = length(rule.source_sgs) > 0 ? source : null
+        cidr        = length(rule.cidr_blocks) > 0 ? source : null
+      }
+    }
+  ]...)
 }
 
-resource "aws_security_group" "web" {
-  vpc_id = var.vpc_id
+resource "aws_vpc_security_group_ingress_rule" "this" {
+  for_each = local.expanded_ingress_rules
 
-  ingress {
-    description     = "allow traffic from web alb"
-    security_groups = [aws_security_group.web-alb.id]
-    protocol        = "tcp"
-    from_port       = 80
-    to_port         = 80
-  }
+  security_group_id = aws_security_group.this[each.value.target_sg].id
 
-  egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
+  referenced_security_group_id = each.value.source_sg != null ? aws_security_group.this[each.value.source_sg].id : null
 
-  tags = {
-    Name = "web-sg"
-  }
-}
+  cidr_ipv4 = each.value.cidr
 
-resource "aws_security_group" "app" {
-  vpc_id = var.vpc_id
-
-  ingress {
-    description     = "allow traffic from app alb"
-    security_groups = [aws_security_group.app-alb.id]
-    protocol        = "tcp"
-    from_port       = 80
-    to_port         = 80
-  }
-
-  egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
-
-  tags = {
-    Name = "app-sg"
-  }
-}
-
-resource "aws_security_group" "rds" {
-  vpc_id = var.vpc_id
-
-  ingress {
-    description     = "allow traffic from app servers and bastion host"
-    security_groups = [aws_security_group.app.id, aws_security_group.bastion.id]
-    protocol        = "tcp"
-    from_port       = 3306
-    to_port         = 3306
-  }
-
-  egress {
-    description = "allow all outbound traffic"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
-
-  tags = {
-    Name = "rds-sg"
-  }
+  description = each.value.description
+  ip_protocol = each.value.protocol
+  from_port   = each.value.from_port
+  to_port     = each.value.to_port
 }
