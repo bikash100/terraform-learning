@@ -2,27 +2,11 @@ resource "aws_security_group" "web-alb" {
   vpc_id = var.vpc_id
 
   ingress {
-    description = "allow traffic from the same security group"
-    self        = true
-    protocol    = "-1"
-    from_port   = 0
-    to_port     = 0
-  }
-
-  ingress {
     description = "allow http traffic from public internet"
     cidr_blocks = ["0.0.0.0/0"]
     protocol    = "tcp"
     from_port   = 80
     to_port     = 80
-  }
-
-  ingress {
-    description = "allow https traffic from public internet"
-    cidr_blocks = ["0.0.0.0/0"]
-    protocol    = "tcp"
-    from_port   = 443
-    to_port     = 443
   }
 
   egress {
@@ -97,6 +81,14 @@ resource "aws_security_group" "web" {
     to_port         = 80
   }
 
+  egress {
+    description = "allow all outbound traffic"
+    cidr_blocks = ["0.0.0.0/0"]
+    protocol    = "-1"
+    from_port   = 0
+    to_port     = 0
+  }
+
   tags = {
     Name = "web-sg"
   }
@@ -111,6 +103,14 @@ resource "aws_security_group" "app" {
     protocol        = "tcp"
     from_port       = 80
     to_port         = 80
+  }
+
+  egress {
+    description = "allow all outbound traffic"
+    cidr_blocks = ["0.0.0.0/0"]
+    protocol    = "-1"
+    from_port   = 0
+    to_port     = 0
   }
 
   tags = {
@@ -129,8 +129,15 @@ resource "aws_security_group" "rds" {
     to_port         = 3306
   }
 
+  egress {
+    description = "allow all outbound traffic"
+    cidr_blocks = ["0.0.0.0/0"]
+    protocol    = "-1"
+    from_port   = 0
+    to_port     = 0
+  }
+
   tags = {
     Name = "rds-sg"
   }
 }
-

@@ -16,11 +16,11 @@ resource "aws_internet_gateway" "igw" {
 }
 
 resource "aws_subnet" "public" {
-  count                   = 2
+  count                   = var.public_subnet_count
   vpc_id                  = aws_vpc.this.id
   map_public_ip_on_launch = true
-  availability_zone       = var.availability_zones[count.index % length(var.availability_zones)]
-  cidr_block              = ["192.168.16.0/20", "192.168.32.0/20"][count.index]
+  availability_zone       = var.azs[count.index % length(var.azs)]
+  cidr_block              = cidrsubnet(var.vpc_cidr, var.subnet_newbits, count.index)
 
   tags = {
     Name = "public-subnet-${count.index}"
@@ -61,9 +61,9 @@ resource "aws_nat_gateway" "ngw" {
 
 resource "aws_subnet" "private" {
   vpc_id            = aws_vpc.this.id
-  count             = 6
-  cidr_block        = ["192.168.48.0/20", "192.168.64.0/20", "192.168.80.0/20", "192.168.96.0/20", "192.168.112.0/20", "192.168.128.0/20"][count.index]
-  availability_zone = var.availability_zones[count.index % length(var.availability_zones)]
+  count             = var.private_subnet_count
+  cidr_block        = cidrsubnet(var.vpc_cidr, var.subnet_newbits, count.index + length(aws_subnet.public))
+  availability_zone = var.azs[count.index % length(var.azs)]
 
   tags = {
     Name = "private-subnet-${count.index}"

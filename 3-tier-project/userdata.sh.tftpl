@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# Update packages
+yum update -y
+
+sudo -s
+cd /home/ec2-user
+
+# install MySQL Client
+sudo dnf install mariadb105 -y
+
+# Connect to the RDS database and create databases
+# --------------------------------------------------------
+mysql -h ${db_host} -u ${username} -p${password}
+
+create database employee;
