@@ -25,3 +25,9 @@ variable "deployment_config_name" {
 variable "artifacts_bucket" {
   type = string
 }
+
+variable "github_repo" {
+  description = "full github repository id"
+  type        = string
+  default     = "ReyazShaik/aws-cicd-react-node-mysql-app"
+}

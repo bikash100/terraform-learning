@@ -38,3 +38,11 @@ variable "user_data" {
   type    = string
   default = null
 }
+
+variable "tags" {
+  type = map(string)
+}
+
+variable "instance_profile_name" {
+  type = string
+}

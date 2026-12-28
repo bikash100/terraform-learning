@@ -26,7 +26,7 @@ resource "aws_codepipeline" "backend" {
 
       configuration = {
         ConnectionArn    = aws_codestarconnections_connection.github.arn
-        FullRepositoryId = "ReyazShaik/aws-cicd-react-node-mysql-app"
+        FullRepositoryId = var.github_repo
         BranchName       = "main"
         DetectChanges    = "true"
       }
@@ -95,7 +95,7 @@ resource "aws_codepipeline" "frontend" {
 
       configuration = {
         ConnectionArn    = aws_codestarconnections_connection.github.arn
-        FullRepositoryId = "ReyazShaik/3tier-app-deployment-aws"
+        FullRepositoryId = var.github_repo
         BranchName       = "main"
         DetectChanges    = "true"
       }

@@ -6,6 +6,7 @@ resource "aws_instance" "this" {
 
   subnet_id              = var.subnet_ids[count.index]
   vpc_security_group_ids = [var.sg-id]
+  iam_instance_profile   = var.instance_profile_name
 
   user_data                   = var.user_data
   user_data_replace_on_change = true
@@ -16,8 +17,11 @@ resource "aws_instance" "this" {
     tags        = {}
   }
 
-  tags = {
-    Name = "${var.name}${var.instance_count > 1 ? "-${count.index + 1}" : ""}"
-  }
+  tags = merge(
+    {
+      Name = "${var.name}${var.instance_count > 1 ? "-${count.index + 1}" : ""}"
+    },
+    var.tags
+  )
 }
 

@@ -17,20 +17,20 @@ resource "aws_codedeploy_deployment_group" "backend" {
     ec2_tag_filter {
       key   = "Tier"
       type  = "KEY_AND_VALUE"
-      value = "application"
+      value = "app"
     }
   }
 
   deployment_style {
     deployment_type   = "IN_PLACE"
-    deployment_option = "WITH_TRAFFIC_CONTROL"
+    deployment_option = "WITHOUT_TRAFFIC_CONTROL"
   }
 
-  load_balancer_info {
-    target_group_info {
-      name = var.target_group_names.app
-    }
-  }
+  #   load_balancer_info {
+  #     target_group_info {
+  #       name = var.target_group_names.app
+  #     }
+  #   }
 }
 
 resource "aws_codedeploy_app" "frontend" {
@@ -58,12 +58,12 @@ resource "aws_codedeploy_deployment_group" "frontend" {
 
   deployment_style {
     deployment_type   = "IN_PLACE"
-    deployment_option = "WITH_TRAFFIC_CONTROL"
+    deployment_option = "WITHOUT_TRAFFIC_CONTROL"
   }
 
-  load_balancer_info {
-    target_group_info {
-      name = var.target_group_names.web
-    }
-  }
+  #   load_balancer_info {
+  #     target_group_info {
+  #       name = var.target_group_names.web
+  #     }
+  #   }
 }

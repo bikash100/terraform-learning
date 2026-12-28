@@ -25,23 +25,44 @@ locals {
       type       = "t3.micro"
       sg-id      = module.security_groups.id["bastion"]
       subnet_ids = module.vpc.subnet_ids.public
-      user_data = templatefile("${path.module}/userdata.sh.tftpl", {
-        db_host  = module.database.endpoint
-        username = var.db_username
-        password = var.db_password
-      })
+      tags = {
+        Tier = "bastion"
+      }
+      user_data = templatefile("${path.module}/bastion-userdata.sh.tftpl",
+        {
+          db_host     = module.database.endpoint
+          username    = var.rds_master_user
+          password    = var.rds_master_password
+          db_name     = var.db_name
+          db_user     = var.db_username
+          db_password = var.db_password
+        }
+      )
     }
     web = {
-      count      = 0
-      type       = "t3.micro"
+      count      = 1
+      type       = "c7i-flex.large"
       sg-id      = module.security_groups.id["web"]
       subnet_ids = module.vpc.subnet_ids.private
+      tags = {
+        Tier = "web"
+      }
+      user_data = templatefile("${path.module}/web-tier-userdata.sh.tftpl",
+        {
+          app_alb_url = module.alb.app-alb-dns
+          domain_name = var.domain_name
+        }
+      )
     }
     app = {
-      count      = 0
-      type       = "t3.micro"
+      count      = 1
+      type       = "c7i-flex.large"
       sg-id      = module.security_groups.id["app"]
       subnet_ids = module.vpc.subnet_ids.private
+      tags = {
+        Tier = "app"
+      }
+      user_data = file("${path.module}/app-tier-userdata.sh")
     }
   }
 }
@@ -56,21 +77,22 @@ module "servers" {
   keypair_name   = "linux-keypair"
   instance_count = each.value.count
 
-  volume_size = 10
+  volume_size = 20
   volume_type = "gp3"
 
   sg-id      = each.value.sg-id
   subnet_ids = each.value.subnet_ids
   user_data  = try(each.value.user_data, null)
+  instance_profile_name = module.iam_roles.ec2_profile_name
 
   name = "${each.key}-server"
+  tags = try(each.value.tags, {})
 
   depends_on = [module.database]
 }
 
 module "alb" {
   source = "./alb"
-  #   count  = 0
 
   vpc_id = module.vpc.id
   instance_ids = {
@@ -87,19 +109,31 @@ module "alb" {
   }
 }
 
+module "r53" {
+  source = "./route53"
+
+  alb-dns-name = module.alb.web-alb-dns
+  alb-zone-id  = module.alb.web-alb-zoneId
+  r53-zone-id  = data.aws_route53_zone.existing.zone_id
+  domain-name  = var.domain_name
+}
+
 module "database" {
   source = "./rds"
 
-  username = var.db_username
-  password = var.db_password
+  username = var.rds_master_user
+  password = var.rds_master_password
 
   subnet_ids = module.vpc.db-subnet_ids
   sg-id      = module.security_groups.id["rds"]
 }
 
 module "ssm_param" {
-  source      = "./ssm"
+  source = "./ssm"
+
+  db_name     = var.db_name
   db_host     = module.database.endpoint
+  db_user     = var.db_username
   db_password = var.db_password
 }
 
@@ -123,6 +157,7 @@ module "codepipeline" {
     web = module.alb.target_groups["web"].name
   }
   artifacts_bucket = module.s3_artifacts.artifacts_bucket.bucket
+  github_repo      = "bikash100/aws-cicd-react-node-mysql-app"
 }
 
 module "s3_artifacts" {

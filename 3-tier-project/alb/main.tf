@@ -1,12 +1,13 @@
 resource "aws_lb_target_group" "this" {
   for_each = {
-    web = "web"
-    app = "app"
+    web = 80
+    app = 3200
   }
 
+  name     = "${each.key}-tg"
   vpc_id   = var.vpc_id
   protocol = "HTTP"
-  port     = 80
+  port     = each.value
 
   health_check {
     protocol            = "HTTP"
@@ -19,7 +20,7 @@ resource "aws_lb_target_group" "this" {
   }
 
   tags = {
-    Name = "${each.value}-tg"
+    Name = "${each.key}-tg"
   }
 }
 
@@ -36,6 +37,7 @@ resource "aws_lb_target_group_attachment" "app" {
 }
 
 resource "aws_lb" "web" {
+  name               = "web-alb"
   internal           = false
   load_balancer_type = "application"
   subnets            = var.web-alb.subnet_ids
@@ -49,6 +51,7 @@ resource "aws_lb" "web" {
 
 resource "aws_lb_listener" "web" {
   load_balancer_arn = aws_lb.web.arn
+  port              = 80
 
   default_action {
     type             = "forward"
@@ -57,6 +60,7 @@ resource "aws_lb_listener" "web" {
 }
 
 resource "aws_lb" "app" {
+  name               = "app-alb"
   internal           = true
   load_balancer_type = "application"
   subnets            = var.app-alb.subnet_ids
@@ -70,6 +74,7 @@ resource "aws_lb" "app" {
 
 resource "aws_lb_listener" "app" {
   load_balancer_arn = aws_lb.app.arn
+  port              = 80
 
   default_action {
     type             = "forward"

@@ -1,5 +1,8 @@
-db_username = "admin"
-db_password = "root123456"
+domain_name = "app.bikashaws.in"
+
+db_name     = "react_node_app"
+db_username = "appuser"
+db_password = "learnIT02#"
 
 security_group_ingress_rules = {
   web-alb = [
@@ -49,14 +52,14 @@ security_group_ingress_rules = {
     {
       description = "Allow traffic from app ALB"
       protocol    = "tcp"
-      from_port   = 80
-      to_port     = 80
+      from_port   = 3200
+      to_port     = 3200
       source_sgs  = ["app-alb"]
     }
   ]
   rds = [
     {
-      description = "Allow MySQL traffic from app servers"
+      description = "Allow MySQL traffic from app & bastion servers"
       protocol    = "tcp"
       from_port   = 3306
       to_port     = 3306

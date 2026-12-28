@@ -4,7 +4,6 @@ variable "db_host" {
 
 variable "db_name" {
   type    = string
-  default = "react_node_app"
 }
 
 variable "db_password" {
@@ -19,5 +18,4 @@ variable "db_port" {
 
 variable "db_user" {
   type    = string
-  default = "appuser"
 }
