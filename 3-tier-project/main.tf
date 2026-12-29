@@ -12,10 +12,9 @@ module "vpc" {
 module "security_groups" {
   source = "./security-groups"
 
-  security_group_ingress_rules = var.security_group_ingress_rules
+  vpc_id = module.vpc.id
 
-  my_public_ip = "49.43.226.32"
-  vpc_id       = module.vpc.id
+  security_group_ingress_rules = var.security_group_ingress_rules
 }
 
 locals {
@@ -40,7 +39,7 @@ locals {
       )
     }
     web = {
-      count      = 1
+      count      = 2
       type       = "c7i-flex.large"
       sg-id      = module.security_groups.id["web"]
       subnet_ids = module.vpc.subnet_ids.private
@@ -55,7 +54,7 @@ locals {
       )
     }
     app = {
-      count      = 1
+      count      = 2
       type       = "c7i-flex.large"
       sg-id      = module.security_groups.id["app"]
       subnet_ids = module.vpc.subnet_ids.private
@@ -83,6 +82,7 @@ module "servers" {
   sg-id      = each.value.sg-id
   subnet_ids = each.value.subnet_ids
   user_data  = try(each.value.user_data, null)
+
   instance_profile_name = module.iam_roles.ec2_profile_name
 
   name = "${each.key}-server"
@@ -158,8 +158,12 @@ module "codepipeline" {
   }
   artifacts_bucket = module.s3_artifacts.artifacts_bucket.bucket
   github_repo      = "bikash100/aws-cicd-react-node-mysql-app"
+
+  depends_on = [module.servers]
 }
 
 module "s3_artifacts" {
   source = "./s3"
+
+  bucket_name = "3-tier-project-codebuild-artifacts-f7ehis"
 }
