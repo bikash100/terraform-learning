@@ -37,11 +37,7 @@ locals {
 locals {
   expanded_ingress_rules = merge([
     for rule_key, rule in local.ingress_rules : {
-      for source in(
-        length(rule.source_sgs) > 0
-        ? rule.source_sgs
-        : rule.cidr_blocks
-      ) :
+      for source in(length(rule.source_sgs) > 0 ? rule.source_sgs : rule.cidr_blocks) :
       "${rule_key}-${source}" => {
         target_sg   = rule.target_sg
         description = rule.description

@@ -25,7 +25,7 @@ resource "aws_subnet" "public" {
   cidr_block              = cidrsubnet(var.vpc_cidr, var.subnet_newbits, count.index)
 
   tags = {
-    Name = "public-subnet-${count.index}"
+    Name = "public-subnet-${count.index + 1}"
   }
 }
 
@@ -70,7 +70,7 @@ resource "aws_subnet" "private" {
   availability_zone = var.azs[count.index % length(var.azs)]
 
   tags = {
-    Name = "private-subnet-${count.index}"
+    Name = "private-subnet-${count.index + 1}"
   }
 }
 

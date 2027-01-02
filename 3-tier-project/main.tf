@@ -24,9 +24,6 @@ locals {
       type       = "t3.micro"
       sg-id      = module.security_groups.id["bastion"]
       subnet_ids = module.vpc.subnet_ids.public
-      tags = {
-        Tier = "bastion"
-      }
       user_data = templatefile("${path.module}/bastion-userdata.sh.tftpl",
         {
           db_host     = module.database.endpoint
@@ -143,21 +140,44 @@ module "iam_roles" {
 
 module "cloudwatch" {
   source = "./cloudwatch"
+
+  log_groups           = ["app", "web"]
+  log_retention_period = 3
+  skip_destroy         = true
 }
 
-module "codepipeline" {
-  source = "./codepipeline"
+resource "aws_codestarconnections_connection" "github" {
+  name          = "githubconnection"
+  provider_type = "GitHub"
+}
+
+module "cicd" {
+  source = "./cicd"
 
   codebuild_role_arn    = module.iam_roles.codebuild_role_arn
   codedeploy_role_arn   = module.iam_roles.codedeploy_role_arn
   codepipeline_role_arn = module.iam_roles.codepipeline_role_arn
 
-  target_group_names = {
-    app = module.alb.target_groups["app"].name
-    web = module.alb.target_groups["web"].name
-  }
-  artifacts_bucket = module.s3_artifacts.artifacts_bucket.bucket
-  github_repo      = "bikash100/aws-cicd-react-node-mysql-app"
+  cicd_config = [
+    {
+      name         = "frontend"
+      buildspec    = "frontend/buildspec.yml"
+      target_group = module.alb.target_groups["web"].name
+      tag          = ["Tier", "web"]
+      cw_log_group = module.cloudwatch.log_groups["web"].name
+    },
+    {
+      name         = "backend"
+      buildspec    = "backend/buildspec.yml"
+      target_group = module.alb.target_groups["app"].name
+      tag          = ["Tier", "app"]
+      cw_log_group = module.cloudwatch.log_groups["app"].name
+    }
+  ]
+
+  artifacts_bucket      = module.s3_artifacts.artifacts_bucket.bucket
+  github_repo           = "bikash100/aws-cicd-react-node-mysql-app"
+  github_connection_arn = aws_codestarconnections_connection.github.arn
 
   depends_on = [module.servers]
 }
